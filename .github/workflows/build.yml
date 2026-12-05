@@ -2,6 +2,8 @@ name: Build APK
 on:
   push:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -16,7 +18,16 @@ jobs:
           gradle-version: '8.7'
       - name: Build
         run: gradle assembleDebug
+      - name: Rename APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk AttiAttendance.apk
       - uses: actions/upload-artifact@v4
         with:
           name: AttiAttendance-APK
-          path: app/build/outputs/apk/debug/*.apk
+          path: AttiAttendance.apk
+      # Public download link (no GitHub login needed while the repo is public)
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Atti Attendance (latest)
+          files: AttiAttendance.apk
+          make_latest: true
