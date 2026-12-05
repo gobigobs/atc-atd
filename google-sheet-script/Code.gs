@@ -6,8 +6,15 @@
 // 1) Change this to your own secret word. Type the SAME word in the app's Admin screen.
 const SECRET_KEY = 'change-this-secret';
 
-// 2) After this time an IN punch counts as late (24-hour format).
-const LATE_AFTER = '09:30';
+// 2) Each person's shift (24-hour format). in = should come by, out = can leave after.
+//    Name must match the app button exactly. Add new staff here too.
+const SHIFTS = {
+  'Jabed':  { in: '07:30', out: '19:30' },
+  'Hassan': { in: '11:45', out: '23:45' },
+  'Nahim':  { in: '11:45', out: '23:45' },
+};
+const DEFAULT_SHIFT = { in: '07:30', out: '23:45' };  // for anyone not listed above
+const GRACE_MIN = 10;  // minutes allowed before marking LATE / EARLY
 
 const TZ = 'Asia/Kolkata';
 const PHOTO_FOLDER = 'Atti Attendance Photos';
@@ -81,26 +88,32 @@ function buildSummary() {
     if (r[7]) m.warn = '⚠️';
   });
 
-  const [lh, lm] = LATE_AFTER.split(':').map(Number);
+  const mins = t => Number(Utilities.formatDate(t, TZ, 'H')) * 60 + Number(Utilities.formatDate(t, TZ, 'm'));
+  const toMin = hm => { const [h, m] = hm.split(':').map(Number); return h * 60 + m; };
   const out = Object.values(map)
     .sort((a, b) => (a.date + a.name < b.date + b.name ? -1 : 1))
     .map(m => {
+      const shift = SHIFTS[m.name] || DEFAULT_SHIFT;
       const fmt = t => t ? Utilities.formatDate(t, TZ, 'hh:mm a') : '';
       const hours = (m.firstIn && m.lastOut) ? Math.round((m.lastOut - m.firstIn) / 360000) / 10 : '';
-      let late = '';
+      let late = '', early = '';
       if (m.firstIn) {
-        const h = Number(Utilities.formatDate(m.firstIn, TZ, 'H'));
-        const mi = Number(Utilities.formatDate(m.firstIn, TZ, 'm'));
-        if (h > lh || (h === lh && mi > lm)) late = 'LATE';
+        const diff = mins(m.firstIn) - toMin(shift.in);
+        if (diff > GRACE_MIN) late = 'LATE ' + diff + ' min';
       }
-      return ["'" + m.date, m.name, fmt(m.firstIn), fmt(m.lastOut), hours, late, m.warn];
+      if (m.lastOut) {
+        const diff = toMin(shift.out) - mins(m.lastOut);
+        if (diff > GRACE_MIN) early = 'EARLY ' + diff + ' min';
+      }
+      return ["'" + m.date, m.name, shift.in + ' - ' + shift.out, fmt(m.firstIn), fmt(m.lastOut), hours, late, early, m.warn];
     });
 
   let sh = ss.getSheetByName('Summary') || ss.insertSheet('Summary');
   sh.clear();
-  sh.appendRow(['Date', 'Name', 'First IN', 'Last OUT', 'Hours', 'Late?', 'Warning']);
-  sh.getRange(1, 1, 1, 7).setFontWeight('bold').setBackground('#F4A261');
-  if (out.length) sh.getRange(2, 1, out.length, 7).setValues(out);
+  const head = ['Date', 'Name', 'Shift', 'First IN', 'Last OUT', 'Hours', 'Late?', 'Left early?', 'Warning'];
+  sh.appendRow(head);
+  sh.getRange(1, 1, 1, head.length).setFontWeight('bold').setBackground('#F4A261');
+  if (out.length) sh.getRange(2, 1, out.length, head.length).setValues(out);
   sh.setFrozenRows(1);
 }
 

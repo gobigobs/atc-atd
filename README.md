@@ -49,8 +49,8 @@ Shop phone-la staff attendance. Peru tap → selfie → time → Google Sheet. F
 **Punches tab:** Name, IN/OUT, phone time, **Google server time** (yaaraalayum maatha mudiyaadhu), photo link, warning.
 Warning irundhaa row red-aa theriyum.
 
-**Summary tab:** Sheet menu **Attendance → Refresh summary** → per day first IN, last OUT, hours, LATE.
-Late time maathanum-na script-la `LATE_AFTER = '09:30'`.
+**Summary tab:** Sheet menu **Attendance → Refresh summary** → per day first IN, last OUT, hours, LATE, EARLY.
+Shift time maathanum-na script-la `SHIFTS` section-la maathu.
 
 ## ⚠️ Warnings meaning
 
